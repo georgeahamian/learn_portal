@@ -1,0 +1,1301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Speed Typing for Code — JavaScript</title>
+  <style>
+    :root {
+      --bg: #0e131f;
+      --panel: #161c2d;
+      --panel-border: #232d42;
+      --editor-bg: #111625;
+      --text-main: #e2e8f0;
+      --text-muted: #64748b;
+      --accent: #38bdf8;
+      --accent-glow: rgba(56, 189, 248, 0.25);
+      --correct: #4ade80;
+      --correct-bg: rgba(74, 222, 128, 0.12);
+      --error: #f87171;
+      --error-bg: rgba(248, 113, 113, 0.25);
+      --cursor: #38bdf8;
+      --gold: #facc15;
+      --font-mono: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', 'Source Code Pro', Menlo, Consolas, Monaco, monospace;
+      --font-ui: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text-main);
+      font-family: var(--font-ui);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 1.5rem 1rem;
+      line-height: 1.5;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 900px;
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+
+    /* Header & Stats bar */
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      padding-bottom: 0.5rem;
+      border-bottom: 1px solid var(--panel-border);
+    }
+
+    .title-group h1 {
+      font-size: 1.4rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .title-group h1 span.badge {
+      background: #0284c7;
+      color: #fff;
+      font-size: 0.7rem;
+      padding: 0.15rem 0.5rem;
+      border-radius: 999px;
+      text-transform: uppercase;
+      font-family: var(--font-mono);
+      font-weight: 700;
+      letter-spacing: 0.05em;
+    }
+
+    .meta-badges {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      font-size: 0.85rem;
+      font-family: var(--font-mono);
+    }
+
+    .meta-pill {
+      background: var(--panel);
+      border: 1px solid var(--panel-border);
+      padding: 0.35rem 0.75rem;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .meta-pill .label {
+      color: var(--text-muted);
+      font-size: 0.75rem;
+      text-transform: uppercase;
+    }
+
+    .meta-pill .val {
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .meta-pill .val.highlight {
+      color: var(--gold);
+    }
+
+    /* Difficulty switcher */
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .difficulty-tabs {
+      display: flex;
+      background: var(--panel);
+      padding: 0.25rem;
+      border-radius: 8px;
+      border: 1px solid var(--panel-border);
+      gap: 0.25rem;
+    }
+
+    .diff-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      padding: 0.4rem 0.9rem;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      font-family: var(--font-ui);
+    }
+
+    .diff-btn:hover {
+      color: var(--text-main);
+    }
+
+    .diff-btn.active {
+      background: #1e293b;
+      color: var(--accent);
+      box-shadow: 0 0 10px var(--accent-glow);
+    }
+
+    .best-score {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+    }
+
+    .best-score strong {
+      color: var(--text-main);
+    }
+
+    /* Live HUD bar */
+    .hud-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+      gap: 0.75rem;
+    }
+
+    .hud-card {
+      background: var(--panel);
+      border: 1px solid var(--panel-border);
+      border-radius: 8px;
+      padding: 0.65rem 0.9rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.15rem;
+    }
+
+    .hud-card .hud-label {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      font-weight: 600;
+    }
+
+    .hud-card .hud-value {
+      font-size: 1.35rem;
+      font-weight: 700;
+      font-family: var(--font-mono);
+      color: var(--text-main);
+    }
+
+    .hud-card.wpm .hud-value {
+      color: var(--accent);
+    }
+
+    /* Code Editor Window */
+    .editor-window {
+      background: var(--editor-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 10px;
+      box-shadow: 0 15px 35px rgba(0, 0, 0, 0.4);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      cursor: text;
+    }
+
+    .editor-titlebar {
+      background: #151b2c;
+      padding: 0.6rem 0.9rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--panel-border);
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      user-select: none;
+    }
+
+    .window-dots {
+      display: flex;
+      gap: 0.4rem;
+    }
+
+    .window-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+    }
+
+    .dot-red { background: #ef4444; }
+    .dot-yellow { background: #f59e0b; }
+    .dot-green { background: #10b981; }
+
+    .snippet-title {
+      font-family: var(--font-mono);
+      color: #94a3b8;
+      font-size: 0.8rem;
+    }
+
+    .shortcut-hint {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    kbd {
+      background: #1e293b;
+      border: 1px solid #334155;
+      color: #cbd5e1;
+      padding: 0.1rem 0.35rem;
+      border-radius: 4px;
+      font-size: 0.7rem;
+      font-family: var(--font-mono);
+    }
+
+    /* Code Display Area */
+    .editor-body {
+      display: flex;
+      padding: 1.25rem 0.5rem 1.5rem 0;
+      font-family: var(--font-mono);
+      font-size: 1.05rem;
+      line-height: 1.7;
+      min-height: 180px;
+      position: relative;
+      overflow-x: auto;
+    }
+
+    .line-numbers {
+      user-select: none;
+      color: #475569;
+      text-align: right;
+      padding: 0 1rem 0 0.75rem;
+      border-right: 1px solid rgba(255, 255, 255, 0.05);
+      font-size: 0.9rem;
+      line-height: 1.7;
+    }
+
+    .code-content {
+      padding-left: 1rem;
+      white-space: pre;
+      tab-size: 2;
+      flex-grow: 1;
+      position: relative;
+      outline: none;
+    }
+
+    /* Character styling */
+    .char {
+      position: relative;
+      transition: background-color 0.05s ease, color 0.05s ease;
+    }
+
+    .char.untyped {
+      color: #64748b;
+    }
+
+    .char.correct {
+      color: var(--correct);
+    }
+
+    .char.incorrect {
+      color: var(--error);
+      background: var(--error-bg);
+      text-decoration: underline wavy var(--error);
+      text-underline-offset: 3px;
+      border-radius: 2px;
+    }
+
+    /* Active cursor */
+    .char.cursor {
+      background: rgba(56, 189, 248, 0.25);
+      border-bottom: 2px solid var(--cursor);
+      animation: pulse 1s infinite alternate;
+      border-radius: 2px 2px 0 0;
+    }
+
+    @keyframes pulse {
+      0% { border-bottom-color: var(--cursor); }
+      100% { border-bottom-color: transparent; }
+    }
+
+    /* Enter key symbol */
+    .enter-symbol {
+      color: #475569;
+      font-size: 0.85em;
+      user-select: none;
+      margin-left: 0.25rem;
+    }
+
+    .char.incorrect .enter-symbol {
+      color: var(--error);
+    }
+
+    /* Hidden input for mobile keyboard support */
+    #hidden-input {
+      position: absolute;
+      opacity: 0;
+      left: -9999px;
+      top: -9999px;
+      width: 1px;
+      height: 1px;
+      pointer-events: none;
+    }
+
+    /* Mistake banner warning */
+    .mistake-warning {
+      background: rgba(239, 68, 68, 0.15);
+      border-top: 1px solid rgba(239, 68, 68, 0.3);
+      padding: 0.4rem 1rem;
+      font-size: 0.8rem;
+      color: #fca5a5;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-family: var(--font-mono);
+      visibility: hidden;
+      opacity: 0;
+      transition: opacity 0.15s ease;
+    }
+
+    .mistake-warning.visible {
+      visibility: visible;
+      opacity: 1;
+    }
+
+    /* Mobile note footer */
+    .footer-note {
+      text-align: center;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-top: 0.5rem;
+    }
+
+    /* Results Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(10, 15, 29, 0.85);
+      backdrop-filter: blur(5px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+      z-index: 100;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+
+    .modal-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal-box {
+      background: var(--panel);
+      border: 1px solid var(--panel-border);
+      border-radius: 12px;
+      width: 100%;
+      max-width: 520px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.6);
+      padding: 1.75rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+      transform: translateY(10px);
+      transition: transform 0.2s ease;
+    }
+
+    .modal-backdrop.open .modal-box {
+      transform: translateY(0);
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+    }
+
+    .modal-header h2 {
+      font-size: 1.4rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .pb-badge {
+      background: #ca8a04;
+      color: #000;
+      font-size: 0.7rem;
+      padding: 0.2rem 0.5rem;
+      border-radius: 999px;
+      font-weight: 700;
+      text-transform: uppercase;
+      font-family: var(--font-mono);
+      display: none;
+    }
+
+    .pb-badge.show {
+      display: inline-block;
+    }
+
+    .modal-stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.5rem;
+      background: var(--editor-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 8px;
+      padding: 0.85rem;
+      text-align: center;
+    }
+
+    .modal-stat .lbl {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+
+    .modal-stat .val {
+      font-size: 1.25rem;
+      font-weight: 700;
+      font-family: var(--font-mono);
+      color: var(--text-main);
+      margin-top: 0.15rem;
+    }
+
+    .modal-stat.primary .val {
+      color: var(--accent);
+    }
+
+    /* XP breakdown */
+    .xp-breakdown {
+      background: rgba(250, 204, 21, 0.05);
+      border: 1px solid rgba(250, 204, 21, 0.2);
+      border-radius: 8px;
+      padding: 0.85rem 1rem;
+      font-size: 0.85rem;
+    }
+
+    .xp-breakdown .xp-title {
+      font-weight: 700;
+      color: var(--gold);
+      margin-bottom: 0.35rem;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .xp-breakdown ul {
+      list-style: none;
+      color: #cbd5e1;
+      display: flex;
+      flex-direction: column;
+      gap: 0.2rem;
+      font-size: 0.8rem;
+      font-family: var(--font-mono);
+    }
+
+    /* Explanation card */
+    .explanation-card {
+      background: var(--editor-bg);
+      border: 1px solid var(--panel-border);
+      border-left: 3px solid var(--accent);
+      border-radius: 6px;
+      padding: 0.75rem 1rem;
+    }
+
+    .explanation-card .exp-label {
+      font-size: 0.7rem;
+      color: var(--accent);
+      text-transform: uppercase;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      margin-bottom: 0.25rem;
+    }
+
+    .explanation-card .exp-text {
+      font-size: 0.9rem;
+      color: #cbd5e1;
+      line-height: 1.4;
+    }
+
+    /* Action buttons */
+    .modal-actions {
+      display: flex;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      flex: 1;
+      min-width: 120px;
+      padding: 0.65rem 1rem;
+      border-radius: 6px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+      border: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+      transition: all 0.15s ease;
+      font-family: var(--font-ui);
+    }
+
+    .btn-primary {
+      background: #0284c7;
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: #0369a1;
+    }
+
+    .btn-secondary {
+      background: #1e293b;
+      color: var(--text-main);
+      border: 1px solid var(--panel-border);
+    }
+
+    .btn-secondary:hover {
+      background: #334155;
+    }
+
+    @media (max-width: 600px) {
+      .editor-body {
+        font-size: 0.95rem;
+      }
+      .modal-stats-grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 0.75rem;
+      }
+      .modal-actions {
+        flex-direction: column;
+      }
+      .btn {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="title-group">
+        <h1>
+          Speed Typing for Code
+          <span class="badge">JavaScript</span>
+        </h1>
+      </div>
+
+      <div class="meta-badges">
+        <div class="meta-pill" title="Current streak with &ge;90% accuracy">
+          <span class="label">Streak:</span>
+          <span class="val highlight" id="hud-streak">0 &times;</span>
+        </div>
+        <div class="meta-pill" title="Total XP Earned">
+          <span class="label">Total XP:</span>
+          <span class="val highlight" id="hud-total-xp">0</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Controls Row: Difficulty tabs & personal best -->
+    <div class="controls-row">
+      <div class="difficulty-tabs">
+        <button class="diff-btn active" data-diff="beginner">Beginner</button>
+        <button class="diff-btn" data-diff="intermediate">Intermediate</button>
+        <button class="diff-btn" data-diff="advanced">Advanced</button>
+      </div>
+
+      <div class="best-score">
+        Personal Best (<span id="pb-diff-name">Beginner</span>): <strong id="pb-display">-- WPM</strong>
+      </div>
+    </div>
+
+    <!-- Live Performance HUD -->
+    <div class="hud-bar">
+      <div class="hud-card wpm">
+        <span class="hud-label">Live WPM</span>
+        <span class="hud-value" id="hud-wpm">0</span>
+      </div>
+      <div class="hud-card">
+        <span class="hud-label">Accuracy</span>
+        <span class="hud-value" id="hud-accuracy">100%</span>
+      </div>
+      <div class="hud-card">
+        <span class="hud-label">Time</span>
+        <span class="hud-value" id="hud-time">0.0s</span>
+      </div>
+      <div class="hud-card">
+        <span class="hud-label">Mistakes</span>
+        <span class="hud-value" id="hud-mistakes">0</span>
+      </div>
+    </div>
+
+    <!-- Code Editor Window -->
+    <div class="editor-window" id="editor-window" tabindex="0">
+      <div class="editor-titlebar">
+        <div class="window-dots">
+          <span class="window-dot dot-red"></span>
+          <span class="window-dot dot-yellow"></span>
+          <span class="window-dot dot-green"></span>
+        </div>
+        <div class="snippet-title" id="snippet-title">snippet.js</div>
+        <div class="shortcut-hint"><kbd>Esc</kbd> to restart</div>
+      </div>
+
+      <div class="editor-body" id="editor-body">
+        <div class="line-numbers" id="line-numbers">1</div>
+        <div class="code-content" id="code-content"></div>
+      </div>
+
+      <div class="mistake-warning" id="mistake-warning">
+        <span>&times; Mistake detected! Press <kbd>Backspace</kbd> to fix it and continue.</span>
+      </div>
+    </div>
+
+    <input type="text" id="hidden-input" autocomplete="off" autocapitalize="off" spellcheck="false" />
+
+    <p class="footer-note">
+      Tip: Type the code snippet character-by-character. <kbd>Tab</kbd> inserts indentation spaces. Physical keyboard recommended.
+    </p>
+  </div>
+
+  <!-- Results Modal -->
+  <div class="modal-backdrop" id="modal-backdrop">
+    <div class="modal-box">
+      <div class="modal-header">
+        <div>
+          <h2>
+            Snippet Completed!
+            <span class="pb-badge" id="modal-pb-badge">New Best!</span>
+          </h2>
+          <p style="color: var(--text-muted); font-size: 0.85rem;" id="modal-snippet-title">Title</p>
+        </div>
+      </div>
+
+      <div class="modal-stats-grid">
+        <div class="modal-stat primary">
+          <div class="lbl">Speed</div>
+          <div class="val" id="modal-wpm">0 WPM</div>
+        </div>
+        <div class="modal-stat">
+          <div class="lbl">Accuracy</div>
+          <div class="val" id="modal-acc">100%</div>
+        </div>
+        <div class="modal-stat">
+          <div class="lbl">Time</div>
+          <div class="val" id="modal-time">0.0s</div>
+        </div>
+        <div class="modal-stat">
+          <div class="lbl">Mistakes</div>
+          <div class="val" id="modal-mistakes">0</div>
+        </div>
+      </div>
+
+      <div class="xp-breakdown" id="modal-xp-box">
+        <div class="xp-title">
+          <span>XP Awarded</span>
+          <span id="modal-xp-total">+0 XP</span>
+        </div>
+        <ul id="modal-xp-list"></ul>
+      </div>
+
+      <div class="explanation-card">
+        <div class="exp-label">What this code does</div>
+        <div class="exp-text" id="modal-explanation">Explanation...</div>
+      </div>
+
+      <div class="modal-actions">
+        <button class="btn btn-primary" id="btn-next">Next Snippet <kbd>Enter</kbd></button>
+        <button class="btn btn-secondary" id="btn-retry">Retry <kbd>Esc</kbd></button>
+        <button class="btn btn-secondary" id="btn-change-diff">Change Difficulty</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * SPEED TYPING FOR CODE — JAVASCRIPT
+     * ==================================
+     * To add more snippets, simply add objects to the SNIPPETS array below:
+     * {
+     *   difficulty: 'beginner' | 'intermediate' | 'advanced',
+     *   title: 'Short description of concept',
+     *   code: 'const x = 1;\nconsole.log(x);',
+     *   explanation: 'One-line explanation of what the code does.'
+     * }
+     */
+    const SNIPPETS = [
+      // ── BEGINNER (5 Snippets) ──
+      {
+        difficulty: 'beginner',
+        title: 'Variables & Console Output',
+        code: 'const greeting = "Hello, world!";\nconsole.log(greeting);',
+        explanation: 'Declares an immutable string variable and prints it to the console.'
+      },
+      {
+        difficulty: 'beginner',
+        title: 'Basic Addition Function',
+        code: 'function add(a, b) {\n  return a + b;\n}',
+        explanation: 'Defines a named function taking two parameters and returning their sum.'
+      },
+      {
+        difficulty: 'beginner',
+        title: 'Counter Increment',
+        code: 'let count = 0;\ncount += 1;\nconsole.log(count);',
+        explanation: 'Creates a mutable variable and increments its value using the addition assignment operator.'
+      },
+      {
+        difficulty: 'beginner',
+        title: 'Arrow Function & Modulo',
+        code: 'const isEven = (num) => {\n  return num % 2 === 0;\n};',
+        explanation: 'Uses an arrow function and remainder operator (%) to check if a number is divisible by 2.'
+      },
+      {
+        difficulty: 'beginner',
+        title: 'Template Literals',
+        code: 'const score = 100;\nconst msg = `Score: ${score}pts`;\nconsole.log(msg);',
+        explanation: 'Uses backticks and ${} interpolation to embed variables inside strings.'
+      },
+
+      // ── INTERMEDIATE (5 Snippets) ──
+      {
+        difficulty: 'intermediate',
+        title: 'Array Transformation (map)',
+        code: 'const numbers = [1, 2, 3];\nconst doubled = numbers.map((n) => n * 2);',
+        explanation: 'Returns a brand-new array with each element multiplied by 2 without mutating the original.'
+      },
+      {
+        difficulty: 'intermediate',
+        title: 'Array Filtering (filter)',
+        code: 'const numbers = [1, 2, 3, 4, 5];\nconst evens = numbers.filter((n) => n % 2 === 0);',
+        explanation: 'Filters elements satisfying a truthy predicate condition into a new array.'
+      },
+      {
+        difficulty: 'intermediate',
+        title: 'Array Accumulation (reduce)',
+        code: 'const prices = [10, 20, 30];\nconst total = prices.reduce((sum, p) => sum + p, 0);',
+        explanation: 'Aggregates an array into a single accumulated number starting with an initial value of 0.'
+      },
+      {
+        difficulty: 'intermediate',
+        title: 'Object Definition & Properties',
+        code: 'const user = {\n  name: "Alex",\n  role: "admin",\n  active: true\n};',
+        explanation: 'Creates a JavaScript object holding key-value pairs representing entity properties.'
+      },
+      {
+        difficulty: 'intermediate',
+        title: 'For...of Iteration Loop',
+        code: 'const fruits = ["apple", "banana", "orange"];\nfor (const fruit of fruits) {\n  console.log(fruit);\n}',
+        explanation: 'Iterates over values of an iterable array concisely with standard block scoping.'
+      },
+
+      // ── ADVANCED (5 Snippets) ──
+      {
+        difficulty: 'advanced',
+        title: 'Async / Await API Fetch',
+        code: 'async function fetchUser(id) {\n  const res = await fetch(`/api/users/${id}`);\n  return await res.json();\n}',
+        explanation: 'Handles asynchronous HTTP requests cleanly using modern promise-based async/await syntax.'
+      },
+      {
+        difficulty: 'advanced',
+        title: 'Promise-based Timer Delay',
+        code: 'const delay = (ms) => {\n  return new Promise((resolve) => setTimeout(resolve, ms));\n};',
+        explanation: 'Wraps setTimeout in a Native Promise to enable sleep/delay timing with await.'
+      },
+      {
+        difficulty: 'advanced',
+        title: 'ES6 Class with Constructor',
+        code: 'class Player {\n  constructor(name) {\n    this.name = name;\n    this.score = 0;\n  }\n}',
+        explanation: 'Defines an object-oriented class blueprint with an initialization constructor.'
+      },
+      {
+        difficulty: 'advanced',
+        title: 'Destructuring & Rest Operator',
+        code: 'const config = { host: "localhost", port: 8080, secure: true };\nconst { host, ...options } = config;',
+        explanation: 'Extracts properties into variables while gathering the remainder into an object via rest.'
+      },
+      {
+        difficulty: 'advanced',
+        title: 'Function Closures & State',
+        code: 'function createCounter() {\n  let count = 0;\n  return () => ++count;\n}',
+        explanation: 'Leverages lexical scope to encapsulate private mutable state accessible only to the inner function.'
+      }
+    ];
+
+    // --- State Variables ---
+    let currentDifficulty = 'beginner';
+    let currentSnippet = null;
+    let lastSnippetIndex = -1;
+
+    let targetCode = '';
+    let typedIndex = 0;
+    let hasMistake = false;
+    let totalKeystrokes = 0;
+    let totalMistakes = 0;
+
+    let timerStarted = false;
+    let startTime = null;
+    let endTime = null;
+    let timerInterval = null;
+
+    let isCompleted = false;
+
+    // --- DOM Elements ---
+    const diffButtons = document.querySelectorAll('.diff-btn');
+    const pbDiffName = document.getElementById('pb-diff-name');
+    const pbDisplay = document.getElementById('pb-display');
+    const hudWpm = document.getElementById('hud-wpm');
+    const hudAccuracy = document.getElementById('hud-accuracy');
+    const hudTime = document.getElementById('hud-time');
+    const hudMistakes = document.getElementById('hud-mistakes');
+    const hudStreak = document.getElementById('hud-streak');
+    const hudTotalXp = document.getElementById('hud-total-xp');
+
+    const editorWindow = document.getElementById('editor-window');
+    const snippetTitle = document.getElementById('snippet-title');
+    const lineNumbers = document.getElementById('line-numbers');
+    const codeContent = document.getElementById('code-content');
+    const mistakeWarning = document.getElementById('mistake-warning');
+    const hiddenInput = document.getElementById('hidden-input');
+
+    const modalBackdrop = document.getElementById('modal-backdrop');
+    const modalPbBadge = document.getElementById('modal-pb-badge');
+    const modalSnippetTitle = document.getElementById('modal-snippet-title');
+    const modalWpm = document.getElementById('modal-wpm');
+    const modalAcc = document.getElementById('modal-acc');
+    const modalTime = document.getElementById('modal-time');
+    const modalMistakes = document.getElementById('modal-mistakes');
+    const modalXpTotal = document.getElementById('modal-xp-total');
+    const modalXpList = document.getElementById('modal-xp-list');
+    const modalExplanation = document.getElementById('modal-explanation');
+
+    const btnNext = document.getElementById('btn-next');
+    const btnRetry = document.getElementById('btn-retry');
+    const btnChangeDiff = document.getElementById('btn-change-diff');
+
+    // --- LocalStorage Helper (bulletproof try/catch) ---
+    const Storage = {
+      get(key, defaultVal) {
+        try {
+          const val = localStorage.getItem(key);
+          return val ? JSON.parse(val) : defaultVal;
+        } catch (e) {
+          return defaultVal;
+        }
+      },
+      set(key, val) {
+        try {
+          localStorage.setItem(key, JSON.stringify(val));
+        } catch (e) {
+          // Ignore quota/private mode errors safely
+        }
+      }
+    };
+
+    // --- Persistent Meta (XP & Streak) ---
+    let totalXP = Storage.get('speed_code_xp', 0);
+    let currentStreak = Storage.get('speed_code_streak', 0);
+
+    function updateHeaderStats() {
+      hudTotalXp.textContent = totalXP.toLocaleString();
+      hudStreak.textContent = `${currentStreak} ×`;
+      const pb = Storage.get(`speed_code_pb_${currentDifficulty}`, null);
+      pbDiffName.textContent = currentDifficulty.charAt(0).toUpperCase() + currentDifficulty.slice(1);
+      if (pb && typeof pb.wpm === 'number') {
+        pbDisplay.textContent = `${pb.wpm} WPM (${pb.acc}%)`;
+      } else {
+        pbDisplay.textContent = '-- WPM';
+      }
+    }
+
+    // --- Snippet Selection ---
+    function getRandomSnippet(difficulty) {
+      const filtered = SNIPPETS.filter(s => s.difficulty === difficulty);
+      if (filtered.length === 1) return filtered[0];
+
+      let nextIndex;
+      do {
+        nextIndex = Math.floor(Math.random() * filtered.length);
+      } while (nextIndex === lastSnippetIndex && filtered.length > 1);
+
+      lastSnippetIndex = nextIndex;
+      return filtered[nextIndex];
+    }
+
+    // --- Initialize Snippet ---
+    function loadSnippet(snippet) {
+      currentSnippet = snippet;
+      targetCode = snippet.code;
+      typedIndex = 0;
+      hasMistake = false;
+      totalKeystrokes = 0;
+      totalMistakes = 0;
+      timerStarted = false;
+      startTime = null;
+      endTime = null;
+      isCompleted = false;
+      clearInterval(timerInterval);
+
+      snippetTitle.textContent = `${snippet.title} — ${snippet.difficulty}.js`;
+      mistakeWarning.classList.remove('visible');
+      modalBackdrop.classList.remove('open');
+
+      // Update Line numbers
+      const lines = targetCode.split('\n');
+      lineNumbers.innerHTML = lines.map((_, i) => i + 1).join('<br>');
+
+      // Render character spans
+      renderCodeSpans();
+      updateHUD();
+      focusTyping();
+    }
+
+    function renderCodeSpans() {
+      let html = '';
+      for (let i = 0; i < targetCode.length; i++) {
+        const char = targetCode[i];
+        let displayChar = char;
+        let charClass = 'char untyped';
+
+        if (i < typedIndex) {
+          charClass = 'char correct';
+        } else if (i === typedIndex) {
+          charClass = hasMistake ? 'char incorrect cursor' : 'char untyped cursor';
+        }
+
+        if (char === '\n') {
+          // Render newline with a visible return glyph
+          html += `<span class="${charClass}" data-idx="${i}"><span class="enter-symbol">↵</span>\n</span>`;
+        } else if (char === ' ') {
+          // Keep space intact
+          html += `<span class="${charClass}" data-idx="${i}"> </span>`;
+        } else {
+          // Escape HTML characters
+          const escaped = char === '&' ? '&amp;' : (char === '<' ? '&lt;' : (char === '>' ? '&gt;' : char));
+          html += `<span class="${charClass}" data-idx="${i}">${escaped}</span>`;
+        }
+      }
+      codeContent.innerHTML = html;
+    }
+
+    function updateCharacterClasses() {
+      const spans = codeContent.querySelectorAll('.char');
+      spans.forEach((span, i) => {
+        if (i < typedIndex) {
+          span.className = 'char correct';
+        } else if (i === typedIndex) {
+          span.className = hasMistake ? 'char incorrect cursor' : 'char untyped cursor';
+        } else {
+          span.className = 'char untyped';
+        }
+      });
+    }
+
+    // --- Focus Management ---
+    function focusTyping() {
+      editorWindow.focus();
+      hiddenInput.focus();
+    }
+
+    editorWindow.addEventListener('click', focusTyping);
+
+    // --- Typing & Keystroke Processing ---
+    window.addEventListener('keydown', (e) => {
+      // Allow Esc to restart
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        loadSnippet(currentSnippet);
+        return;
+      }
+
+      // If modal is open, Enter advances to next snippet
+      if (modalBackdrop.classList.contains('open')) {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          nextSnippet();
+        }
+        return;
+      }
+
+      // Ignore functional meta keys
+      if (e.key === 'Control' || e.key === 'Alt' || e.key === 'Meta' || e.key === 'Shift' || e.key === 'CapsLock') {
+        return;
+      }
+
+      if (isCompleted) return;
+
+      // Handle Tab navigation inside code
+      if (e.key === 'Tab') {
+        e.preventDefault();
+        handleInputKey('Tab');
+        return;
+      }
+
+      // Handle Backspace
+      if (e.key === 'Backspace') {
+        e.preventDefault();
+        handleBackspace();
+        return;
+      }
+
+      // Handle Enter
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        handleInputKey('\n');
+        return;
+      }
+
+      // Single printable character
+      if (e.key.length === 1) {
+        e.preventDefault();
+        handleInputKey(e.key);
+      }
+    });
+
+    // Mobile input handling
+    hiddenInput.addEventListener('input', (e) => {
+      const val = hiddenInput.value;
+      if (!val) return;
+      const char = val[val.length - 1];
+      hiddenInput.value = '';
+      if (!isCompleted) {
+        handleInputKey(char);
+      }
+    });
+
+    function handleBackspace() {
+      if (hasMistake) {
+        hasMistake = false;
+        mistakeWarning.classList.remove('visible');
+        updateCharacterClasses();
+      }
+    }
+
+    function handleInputKey(key) {
+      if (isCompleted) return;
+
+      // Start timer on first keystroke
+      if (!timerStarted) {
+        timerStarted = true;
+        startTime = performance.now();
+        timerInterval = setInterval(updateTimerHUD, 100);
+      }
+
+      // If there's an existing mistake, player MUST press Backspace first
+      if (hasMistake) {
+        totalMistakes++;
+        totalKeystrokes++;
+        updateHUD();
+        // Shake feedback
+        editorWindow.style.transform = 'translateX(2px)';
+        setTimeout(() => editorWindow.style.transform = '', 60);
+        return;
+      }
+
+      totalKeystrokes++;
+
+      // Check indentation shortcut: If Tab is pressed and next characters are spaces
+      if (key === 'Tab') {
+        // If next characters are 2 spaces, advance by 2 spaces
+        if (targetCode.startsWith('  ', typedIndex)) {
+          typedIndex += 2;
+          checkCompletion();
+          updateCharacterClasses();
+          updateHUD();
+          return;
+        } else if (targetCode[typedIndex] === ' ') {
+          typedIndex += 1;
+          checkCompletion();
+          updateCharacterClasses();
+          updateHUD();
+          return;
+        } else {
+          // Mistake: Tab was not expected here
+          hasMistake = true;
+          totalMistakes++;
+          mistakeWarning.classList.add('visible');
+          updateCharacterClasses();
+          updateHUD();
+          return;
+        }
+      }
+
+      const expectedChar = targetCode[typedIndex];
+
+      if (key === expectedChar) {
+        typedIndex++;
+        checkCompletion();
+      } else {
+        hasMistake = true;
+        totalMistakes++;
+        mistakeWarning.classList.add('visible');
+      }
+
+      updateCharacterClasses();
+      updateHUD();
+    }
+
+    function checkCompletion() {
+      if (typedIndex >= targetCode.length) {
+        finishSnippet();
+      }
+    }
+
+    // --- Live Stats Calculation ---
+    function updateTimerHUD() {
+      if (!timerStarted || isCompleted) return;
+      const elapsedSeconds = (performance.now() - startTime) / 1000;
+      hudTime.textContent = `${elapsedSeconds.toFixed(1)}s`;
+
+      const elapsedMinutes = elapsedSeconds / 60;
+      if (elapsedMinutes > 0.01) {
+        const words = typedIndex / 5;
+        const wpm = Math.round(words / elapsedMinutes);
+        hudWpm.textContent = Math.max(0, wpm);
+      }
+    }
+
+    function updateHUD() {
+      const accuracy = totalKeystrokes > 0 
+        ? Math.max(0, Math.round(((totalKeystrokes - totalMistakes) / totalKeystrokes) * 100))
+        : 100;
+      hudAccuracy.textContent = `${accuracy}%`;
+      hudMistakes.textContent = totalMistakes;
+    }
+
+    // --- Finish & Award Gamification ---
+    function finishSnippet() {
+      isCompleted = true;
+      endTime = performance.now();
+      clearInterval(timerInterval);
+
+      const elapsedSeconds = Math.max(0.1, (endTime - startTime) / 1000);
+      const elapsedMinutes = elapsedSeconds / 60;
+      const words = targetCode.length / 5;
+      const finalWpm = Math.round(words / elapsedMinutes);
+      const finalAccuracy = totalKeystrokes > 0 
+        ? Math.max(0, Math.round(((totalKeystrokes - totalMistakes) / totalKeystrokes) * 100))
+        : 100;
+
+      // Check Personal Best
+      const pbKey = `speed_code_pb_${currentDifficulty}`;
+      const prevPb = Storage.get(pbKey, null);
+      let isNewPb = false;
+
+      if (!prevPb || finalWpm > prevPb.wpm) {
+        isNewPb = true;
+        Storage.set(pbKey, {
+          wpm: finalWpm,
+          acc: finalAccuracy,
+          date: new Date().toLocaleDateString()
+        });
+      }
+
+      // Streak calculation (requires >= 90% accuracy)
+      if (finalAccuracy >= 90) {
+        currentStreak++;
+      } else {
+        currentStreak = 0;
+      }
+      Storage.set('speed_code_streak', currentStreak);
+
+      // XP calculation
+      const xpBreakdown = [];
+      const baseXP = currentDifficulty === 'beginner' ? 50 : (currentDifficulty === 'intermediate' ? 100 : 150);
+      xpBreakdown.push({ label: `Base completion (${currentDifficulty})`, xp: baseXP });
+      let earnedXP = baseXP;
+
+      // Accuracy bonus
+      if (finalAccuracy === 100) {
+        earnedXP += 50;
+        xpBreakdown.push({ label: 'Flawless 100% Accuracy Bonus', xp: 50 });
+      } else if (finalAccuracy >= 95) {
+        earnedXP += 25;
+        xpBreakdown.push({ label: 'Precision 95%+ Accuracy Bonus', xp: 25 });
+      }
+
+      // New PB bonus
+      if (isNewPb) {
+        earnedXP += 50;
+        xpBreakdown.push({ label: 'Personal Best Record Bonus', xp: 50 });
+      }
+
+      // Streak bonus
+      if (currentStreak > 1) {
+        const streakBonus = Math.min(100, currentStreak * 10);
+        earnedXP += streakBonus;
+        xpBreakdown.push({ label: `${currentStreak}x Completion Streak Bonus`, xp: streakBonus });
+      }
+
+      totalXP += earnedXP;
+      Storage.set('speed_code_xp', totalXP);
+
+      updateHeaderStats();
+
+      // Show Results Modal
+      modalSnippetTitle.textContent = currentSnippet.title;
+      modalWpm.textContent = `${finalWpm} WPM`;
+      modalAcc.textContent = `${finalAccuracy}%`;
+      modalTime.textContent = `${elapsedSeconds.toFixed(1)}s`;
+      modalMistakes.textContent = totalMistakes;
+
+      if (isNewPb) {
+        modalPbBadge.classList.add('show');
+      } else {
+        modalPbBadge.classList.remove('show');
+      }
+
+      modalXpTotal.textContent = `+${earnedXP} XP`;
+      modalXpList.innerHTML = xpBreakdown.map(b => `<li>+${b.xp} XP &mdash; ${b.label}</li>`).join('');
+      modalExplanation.textContent = currentSnippet.explanation;
+
+      modalBackdrop.classList.add('open');
+      btnNext.focus();
+    }
+
+    function nextSnippet() {
+      const snippet = getRandomSnippet(currentDifficulty);
+      loadSnippet(snippet);
+    }
+
+    // --- Event Listeners for Buttons ---
+    diffButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        diffButtons.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentDifficulty = btn.getAttribute('data-diff');
+        updateHeaderStats();
+        nextSnippet();
+      });
+    });
+
+    btnNext.addEventListener('click', nextSnippet);
+    btnRetry.addEventListener('click', () => loadSnippet(currentSnippet));
+    btnChangeDiff.addEventListener('click', () => {
+      modalBackdrop.classList.remove('open');
+      diffButtons[0].focus();
+    });
+
+    // Initial setup on page load
+    updateHeaderStats();
+    nextSnippet();
+  </script>
+</body>
+</html>
+
