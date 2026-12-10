@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Redirecting…</title>
+    <script>
+      const locationInfo = window.location;
+      const repoPrefix = locationInfo.hostname.endsWith('.github.io') ? '/learn_portal' : '';
+      const route = (locationInfo.pathname.startsWith(repoPrefix)
+        ? locationInfo.pathname.slice(repoPrefix.length)
+        : locationInfo.pathname
+      ).replace(/^\/+/, '').replace(/&/g, '~and~');
+      const query = locationInfo.search.slice(1).replace(/&/g, '~and~');
+      locationInfo.replace(`${repoPrefix}/?/${route}${query ? `&${query}` : ''}${locationInfo.hash}`);
+    </script>
+  </head>
+  <body></body>
+</html>

@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/learn_portal/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Vibe Code Quest - Learn coding by playing an interactive game. Write code to guide your character through challenges!" />
+    <title>Vibe Code Quest — Learn Coding Through Play</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script type="module" crossorigin src="/learn_portal/assets/index-CYrs9Hae.js"></script>
+    <link rel="stylesheet" crossorigin href="/learn_portal/assets/index-Bkep2RcD.css">
+  </head>
+  <body>
+    <div id="root"></div>
+    <script>
+      if (window.location.search.startsWith('?/')) {
+        const parts = window.location.search.slice(2).split('&');
+        const route = (parts.shift() || '').replace(/~and~/g, '&');
+        const query = parts.join('&').replace(/~and~/g, '&');
+        const basePath = window.location.pathname.replace(/\/+$/, '');
+        const restoredPath = `${basePath}/${route}`.replace(/\/+/g, '/');
+        window.history.replaceState(null, '', `${restoredPath}${query ? `?${query}` : ''}${window.location.hash}`);
+      }
+    </script>
+  </body>
+</html>
