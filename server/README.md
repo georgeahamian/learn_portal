@@ -17,6 +17,22 @@ Open the Vite URL and choose **Race Online** from Street Racing. In development,
 
 Set **Shareable app URL** to an address other players can reach, such as `http://<host-lan-ip>:3001` on a LAN or your public HTTPS domain. `localhost` and `127.0.0.1` only work on the host computer. On a LAN, run the multiplayer server on the host and allow port `3001` through the host firewall.
 
+## GitHub Pages
+
+GitHub Pages hosts the Vite frontend only; it cannot run the Node.js WebSocket room server. In repository **Settings → Pages**, choose **Deploy from a branch**, then select the `gh-pages` branch and `/ (root)` folder. The `npm run deploy` command builds the site with the repository URL path and publishes `dist` to that branch. The workflow in `.github/workflows/ci.yml` checks builds and tests but does not deploy.
+
+The default site URL for this repository is `https://georgeahamian.github.io/learn_portal/`. The build includes the repository base path and SPA fallback so direct routes and invite links load correctly.
+
+To publish an update, install dependencies with `npm ci`, then run `npm run deploy`. This builds the app and pushes the generated site to `gh-pages`.
+
+To enable online rooms on the deployed site:
+
+1. Deploy `server/multiplayer.js` to a Node.js host that supports WebSocket upgrades and HTTPS.
+2. Set `VITE_MULTIPLAYER_URL` to the public endpoint, for example `wss://your-server.example.com/multiplayer`, in the environment where you run `npm run deploy`.
+3. For a custom Pages domain, update the `homepage` value and change the `--base` argument in `package.json`'s `predeploy` script to `/`.
+
+Without `VITE_MULTIPLAYER_URL`, online multiplayer starts disabled on Pages. Solo Drive and Race Bots remain available. The runtime multiplayer settings can also be edited from the Race Online panel.
+
 ## Hosting
 
 Build and run the combined app and multiplayer service:

@@ -2,11 +2,14 @@
   "name": "learn_portal",
   "private": true,
   "version": "0.0.0",
+  "homepage": "https://georgeahamian.github.io/learn_portal",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
+    "predeploy": "npm run build -- --base=/learn_portal/",
+    "deploy": "gh-pages -d dist",
     "multiplayer": "node server/multiplayer.js",
     "start": "node server/multiplayer.js",
     "test:multiplayer": "node --test server/multiplayer.test.js"
@@ -15,6 +18,7 @@
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.1.1",
+    "gh-pages": "^6.3.0",
     "typescript": "~6.0.2",
     "vite": "^8.3.0"
   },

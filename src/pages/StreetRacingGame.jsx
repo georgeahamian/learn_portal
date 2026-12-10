@@ -115,10 +115,20 @@ function normalizeInviteBaseUrl(value) {
   try {
     const url = new URL(input.includes('://') ? input : `http://${input}`);
     if ((url.protocol !== 'http:' && url.protocol !== 'https:') || !url.hostname) return '';
-    return url.origin;
+    return `${url.origin}${url.pathname.replace(/\/+$/, '')}`;
   } catch {
     return '';
   }
+}
+
+function makeInviteLink(roomId, baseUrl) {
+  const inviteUrl = new URL(baseUrl);
+  const basePath = inviteUrl.pathname.replace(/\/+$/, '');
+  inviteUrl.pathname = `${basePath}/street-racing` || '/street-racing';
+  inviteUrl.search = '';
+  inviteUrl.hash = '';
+  inviteUrl.searchParams.set('room', roomId);
+  return inviteUrl.toString();
 }
 
 function isLocalInviteBaseUrl(value) {
@@ -130,9 +140,14 @@ function isLocalInviteBaseUrl(value) {
   }
 }
 
+function isPagesDeploymentBuild() {
+  return import.meta.env.VITE_PAGES_DEPLOY === 'true' || import.meta.env.BASE_URL !== '/';
+}
+
 function getDefaultMultiplayerServerUrl() {
   const configuredUrl = import.meta.env.VITE_MULTIPLAYER_URL;
   if (configuredUrl) return normalizeMultiplayerServerUrl(configuredUrl) || configuredUrl;
+  if (isPagesDeploymentBuild()) return '';
 
   const url = new URL('/multiplayer', window.location.href);
   if (import.meta.env.DEV) {
@@ -145,12 +160,13 @@ function getDefaultMultiplayerServerUrl() {
 }
 
 function getInitialMultiplayerSettings() {
+  const defaultInviteBaseUrl = new URL(import.meta.env.BASE_URL, window.location.origin).toString();
   const defaults = {
-    enabled: true,
+    enabled: !isPagesDeploymentBuild() || Boolean(import.meta.env.VITE_MULTIPLAYER_URL),
     serverUrl: getDefaultMultiplayerServerUrl(),
     inviteBaseUrl: import.meta.env.VITE_PUBLIC_APP_URL
-      ? normalizeInviteBaseUrl(import.meta.env.VITE_PUBLIC_APP_URL) || window.location.origin
-      : window.location.origin,
+      ? normalizeInviteBaseUrl(import.meta.env.VITE_PUBLIC_APP_URL) || defaultInviteBaseUrl
+      : defaultInviteBaseUrl,
   };
   try {
     const saved = JSON.parse(localStorage.getItem(MULTIPLAYER_SETTINGS_KEY) || 'null');
@@ -283,7 +299,8 @@ export default function StreetRacingGame() {
   const saveMultiplayerSettings = useCallback(() => {
     const serverUrl = normalizeMultiplayerServerUrl(multiplayerSettingsDraft.serverUrl);
     const inviteBaseUrl = normalizeInviteBaseUrl(multiplayerSettingsDraft.inviteBaseUrl);
-    if (!serverUrl || !inviteBaseUrl) {
+    if (!inviteBaseUrl || (multiplayerSettingsDraft.enabled && !serverUrl) ||
+      (multiplayerSettingsDraft.serverUrl.trim() && !serverUrl)) {
       setMultiplayerSettingsMessage('Enter valid WebSocket and shareable app URLs before saving.');
       return;
     }
@@ -375,10 +392,9 @@ export default function StreetRacingGame() {
 
   const copyInviteLink = useCallback(async () => {
     if (!multiplayer.room) return;
-    const inviteUrl = new URL('/street-racing', multiplayerSettings.inviteBaseUrl);
-    inviteUrl.searchParams.set('room', multiplayer.room.roomId);
+    const inviteUrl = makeInviteLink(multiplayer.room.roomId, multiplayerSettings.inviteBaseUrl);
     try {
-      await navigator.clipboard.writeText(inviteUrl.toString());
+      await navigator.clipboard.writeText(inviteUrl);
       setInviteCopyStatus('Invite link copied.');
     } catch (error) {
       console.error('Unable to copy the racing invite link.', error);
@@ -2540,7 +2556,7 @@ export default function StreetRacingGame() {
     ...botStandings.map((bot) => ({ ...bot, color: '#c4b5fd' })),
   ].sort((a, b) => b.distance - a.distance);
   const inviteLink = multiplayer.room
-    ? new URL(`/street-racing?room=${encodeURIComponent(multiplayer.room.roomId)}`, multiplayerSettings.inviteBaseUrl).toString()
+    ? makeInviteLink(multiplayer.room.roomId, multiplayerSettings.inviteBaseUrl)
     : '';
   const localRoomPlayer = multiplayerPlayers.find((player) => player.id === multiplayer.room?.selfId);
   const isMultiplayerHost = multiplayer.room?.hostId === multiplayer.room?.selfId;
