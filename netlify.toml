@@ -1,0 +1,4 @@
+[[redirects]]
+  from = "/street-racing"
+  to = "/index.html"
+  status = 200

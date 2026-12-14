@@ -17,6 +17,14 @@ Open the Vite URL and choose **Race Online** from Street Racing. In development,
 
 Set **Shareable app URL** to an address other players can reach, such as `http://<host-lan-ip>:3001` on a LAN or your public HTTPS domain. `localhost` and `127.0.0.1` only work on the host computer. On a LAN, run the multiplayer server on the host and allow port `3001` through the host firewall.
 
+## Netlify
+
+On Netlify, the room service runs on Netlify Server from `netlify/server/index.mjs`, which reuses `server/multiplayer.js` and handles the `/multiplayer` WebSocket path on the same domain as the site. No separate host or `VITE_MULTIPLAYER_URL` is needed: the game connects to `wss://<your-site>/multiplayer` by default. Run `netlify dev` to try it locally.
+
+Netlify serves the app directly at `/street-racing` so opening an invite such as `/street-racing?room=ABC234` loads the game and preserves its room code. Create rooms and share invites from the same deploy so both players connect to the same room service.
+
+Netlify Server stops after a few idle minutes and restarts periodically, which closes any open rooms, so players then create a new room. On the Free plan, a single connection lasts up to 30 minutes.
+
 ## GitHub Pages
 
 GitHub Pages hosts the Vite frontend only; it cannot run the Node.js WebSocket room server. In repository **Settings → Pages**, choose **Deploy from a branch**, then select the `gh-pages` branch and `/ (root)` folder. The `npm run deploy` command builds the site with the repository URL path and publishes `dist` to that branch. The workflow in `.github/workflows/ci.yml` checks builds and tests but does not deploy.
