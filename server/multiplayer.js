@@ -323,6 +323,7 @@ export function createMultiplayerServer({ host = '127.0.0.1', port = 0 } = {}) {
 
   return {
     httpServer,
+    webSocketServer,
     listen: () => new Promise((resolveListen, reject) => {
       httpServer.once('error', reject);
       httpServer.listen(port, host, () => {
