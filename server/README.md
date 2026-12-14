@@ -21,6 +21,8 @@ Set **Shareable app URL** to an address other players can reach, such as `http:/
 
 On Netlify, the room service runs on Netlify Server from `netlify/server/index.mjs`, which reuses `server/multiplayer.js` and handles the `/multiplayer` WebSocket path on the same domain as the site. No separate host or `VITE_MULTIPLAYER_URL` is needed: the game connects to `wss://<your-site>/multiplayer` by default. Run `netlify dev` to try it locally.
 
+Netlify serves the app directly at `/street-racing` so opening an invite such as `/street-racing?room=ABC234` loads the game and preserves its room code. Create rooms and share invites from the same deploy so both players connect to the same room service.
+
 Netlify Server stops after a few idle minutes and restarts periodically, which closes any open rooms, so players then create a new room. On the Free plan, a single connection lasts up to 30 minutes.
 
 ## GitHub Pages
