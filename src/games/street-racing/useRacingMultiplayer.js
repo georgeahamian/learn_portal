@@ -167,6 +167,7 @@ export function useRacingMultiplayer({ enabled, serverUrl }) {
   const setReady = useCallback((ready) => sendMessage({ type: 'ready', ready }), [sendMessage]);
   const startRace = useCallback((trackId) => sendMessage({ type: 'start-race', trackId }), [sendMessage]);
   const sendPlayerState = useCallback((state) => sendMessage({ type: 'player-state', state }), [sendMessage]);
+  const sendRaceFinished = useCallback((distance) => sendMessage({ type: 'race-finished', distance }), [sendMessage]);
   const clearError = useCallback(() => setError(''), []);
   const testConnection = useCallback((targetUrl) => {
     let url;
@@ -241,6 +242,7 @@ export function useRacingMultiplayer({ enabled, serverUrl }) {
     setReady,
     startRace,
     sendPlayerState,
+    sendRaceFinished,
     clearError,
     testConnection,
     leaveRoom,

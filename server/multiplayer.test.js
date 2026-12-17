@@ -83,6 +83,18 @@ test('rooms allow invited players to join, start together, and exchange validate
   assert.equal(stateMessage.player.name, 'Guest');
   assert.equal(stateMessage.player.state.score, 120);
 
+  const finishMessagePromise = readMessage(host, 'player-state');
+  guest.send(JSON.stringify({ type: 'race-finished', distance: 187 }));
+  const finishMessage = await finishMessagePromise;
+  assert.equal(finishMessage.player.id, guestRoom.selfId);
+  assert.equal(finishMessage.player.state.distance, 187);
+  assert.equal(finishMessage.player.state.finished, true);
+
+  const restartedRoomPromise = readMessage(guest, 'room-update');
+  host.send(JSON.stringify({ type: 'start-race', trackId: 'alpine' }));
+  const restartedRoom = await restartedRoomPromise;
+  assert.ok(restartedRoom.players.every((player) => player.state === null));
+
   await new Promise((resolveDelay) => setTimeout(resolveDelay, 90));
   const errorPromise = readMessage(guest, 'error');
   guest.send(JSON.stringify({

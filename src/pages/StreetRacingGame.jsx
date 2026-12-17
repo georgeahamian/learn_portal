@@ -940,6 +940,9 @@ export default function StreetRacingGame() {
       const leadingBot = s.bots?.reduce((leader, bot) => (
         !leader || bot.distance > leader.distance ? bot : leader
       ), null);
+      if (raceModeRef.current === 'online' && multiplayerRef.current.room) {
+        multiplayerRef.current.sendRaceFinished(Math.floor(s.distance));
+      }
       setRaceResult(raceModeRef.current === 'bots'
         ? s.distance >= BOT_RACE_DISTANCE && s.distance >= (leadingBot?.distance ?? 0)
           ? 'YOU WIN!'
@@ -2551,6 +2554,16 @@ export default function StreetRacingGame() {
   const rankedMultiplayerPlayers = [...multiplayerPlayers].sort(
     (a, b) => (b.state?.score ?? 0) - (a.state?.score ?? 0)
   );
+  const onlineRaceStandings = [...multiplayerPlayers]
+    .map((player) => ({
+      ...player,
+      distance: player.id === multiplayer.room?.selfId && phase === 'gameover'
+        ? hud.distance
+        : player.state?.distance ?? 0,
+    }))
+    .sort((a, b) => b.distance - a.distance);
+  const allOnlinePlayersFinished = onlineRaceStandings.length > 0 &&
+    onlineRaceStandings.every((player) => player.state?.finished);
   const botRaceLeaderboard = [
     { id: 'you', name: 'YOU', distance: hud.distance, color: '#fbbf24' },
     ...botStandings.map((bot) => ({ ...bot, color: '#c4b5fd' })),
@@ -3011,7 +3024,7 @@ export default function StreetRacingGame() {
                   autoCapitalize="off"
                   autoCorrect="off"
                   spellCheck={false}
-                  aria-label="Pit crew typing command input"
+                  aria-label="Pit stop code typing input"
                   className="sr-only"
                 />
 
@@ -3117,7 +3130,7 @@ export default function StreetRacingGame() {
                       </span>
                     </div>
 
-                    {/* Active Command Typing Prompt Box */}
+                    {/* Active Code Typing Prompt Box */}
                     {pitHud.steps[pitHud.stepIdx] && (
                       <div
                         className={`rounded-2xl border px-4 py-3.5 sm:py-4 transition-colors duration-100 cursor-text ${
@@ -3131,7 +3144,7 @@ export default function StreetRacingGame() {
                             <Keyboard className="w-3.5 h-3.5" />
                             {pitHud.settling
                               ? 'Braking into Pit Bay — Get ready to type...'
-                              : `Crew Command (${pitHud.stepIdx + 1}/${pitHud.steps.length}): ${pitHud.steps[pitHud.stepIdx].label}`}
+                              : `Code Task (${pitHud.stepIdx + 1}/${pitHud.steps.length}): ${pitHud.steps[pitHud.stepIdx].label}`}
                           </span>
                           <span className="text-[10px] text-slate-400">
                             {showTouchControls ? 'Tap box to type' : 'Type directly'}
@@ -3901,7 +3914,7 @@ export default function StreetRacingGame() {
               <motion.div
                 initial={{ scale: 0.85, opacity: 0 }}
                 animate={{ scale: 1, opacity: 1 }}
-                className="max-w-md w-full bg-slate-900/95 border border-rose-500/35 rounded-3xl p-6 text-center space-y-4 shadow-2xl"
+                className="max-h-[90vh] max-w-md w-full overflow-y-auto bg-slate-900/95 border border-rose-500/35 rounded-3xl p-6 text-center space-y-4 shadow-2xl"
               >
                 <div className="text-4xl">{raceMode === 'bots' && raceResult === 'YOU WIN!' ? '🏆🏁' : '🏁💥'}</div>
                 <h2 className="text-3xl font-black text-white">
@@ -3939,6 +3952,41 @@ export default function StreetRacingGame() {
                     <div className="text-base font-extrabold text-rose-300">{hud.maxKmh} km/h</div>
                   </div>
                 </div>
+
+                {raceMode === 'online' && multiplayer.room && (
+                  <section
+                    aria-label="Online race leaderboard"
+                    className="rounded-2xl border border-cyan-300/20 bg-black/20 p-3 text-left"
+                  >
+                    <div className="mb-2 flex items-center justify-between gap-2">
+                      <h3 className="text-[10px] font-black uppercase tracking-widest text-cyan-200">
+                        Distance leaderboard
+                      </h3>
+                      <span className="text-[9px] font-bold text-slate-400">
+                        {allOnlinePlayersFinished ? 'FINAL RESULTS' : 'WAITING FOR RACERS'}
+                      </span>
+                    </div>
+                    <div className="space-y-1.5">
+                      {onlineRaceStandings.map((player, index) => (
+                        <div key={player.id} className="flex items-center justify-between gap-2 text-xs">
+                          <span className="min-w-0 truncate font-bold text-white">
+                            <span className="mr-2 text-slate-500">{index + 1}.</span>
+                            <span style={{ color: player.color }}>{player.name}</span>
+                            {player.id === multiplayer.room.selfId && <span className="ml-1.5 text-slate-400">YOU</span>}
+                          </span>
+                          <span className="shrink-0 text-right">
+                            <span className="block font-mono font-bold text-cyan-200">
+                              {Math.floor(player.distance).toLocaleString()} m
+                            </span>
+                            <span className={`text-[9px] font-bold ${player.state?.finished ? 'text-emerald-300' : 'text-slate-500'}`}>
+                              {player.state?.finished ? 'FINISHED' : 'RACING'}
+                            </span>
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </section>
+                )}
 
                 <div className="text-xs text-slate-400 flex flex-wrap items-center justify-center gap-4">
                   <span>🪙 Road pickups: <strong className="text-yellow-300">{hud.coins}</strong></span>

@@ -53,3 +53,5 @@ npm start
 The server serves `dist` and the `/multiplayer` WebSocket endpoint on the same port. The production multiplayer setting defaults to the current host and `/multiplayer`; use `wss://` when connecting through HTTPS. Put it behind a public HTTPS reverse proxy that supports WebSocket upgrades so invite links work over the internet. Set `PORT` for the listening port. Optionally set `MULTIPLAYER_ALLOWED_ORIGINS` to a comma-separated list of allowed browser origins.
 
 Rooms are temporary, limited to eight players, and are removed after three hours without activity or when the server restarts. The host chooses when to start; players launch the same track together.
+
+When an online racer finishes, the results leaderboard ranks room members by distance and updates until everyone has finished.

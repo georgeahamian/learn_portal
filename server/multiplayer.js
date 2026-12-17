@@ -285,7 +285,10 @@ export function createMultiplayerServer({ host = '127.0.0.1', port = 0 } = {}) {
         }
         if (VALID_TRACKS.has(message.trackId)) room.trackId = message.trackId;
         room.startedAt = Date.now() + 2500;
-        for (const member of room.players.values()) member.ready = true;
+        for (const member of room.players.values()) {
+          member.ready = true;
+          member.state = null;
+        }
         sendRoomState(room);
       } else if (message?.type === 'player-state') {
         const now = Date.now();
@@ -297,6 +300,18 @@ export function createMultiplayerServer({ host = '127.0.0.1', port = 0 } = {}) {
         }
         player.lastStateAt = now;
         player.state = state;
+        const packet = { type: 'player-state', player: publicPlayer(player) };
+        for (const member of room.players.values()) send(member.socket, packet);
+      } else if (message?.type === 'race-finished') {
+        if (!Number.isFinite(message.distance) || message.distance < 0 || message.distance > 1_000_000) {
+          send(socket, { type: 'error', message: 'Invalid race finish distance.' });
+          return;
+        }
+        player.state = {
+          ...player.state,
+          distance: Math.floor(message.distance),
+          finished: true,
+        };
         const packet = { type: 'player-state', player: publicPlayer(player) };
         for (const member of room.players.values()) send(member.socket, packet);
       } else if (message?.type === 'leave-room') {
